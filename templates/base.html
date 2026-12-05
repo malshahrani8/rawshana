@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="{{ session.get('lang', 'ar') }}" dir="{{ 'rtl' if session.get('lang') == 'ar' else 'ltr' }}" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{{ t('app_name') }} - {{ t('home') }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { fontFamily: { sans: ['Tajawal', 'sans-serif'] }, colors: { primary: '#4d7c0f', primaryDark: '#365314' } } }
+        }
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark')
+        } else { document.documentElement.classList.remove('dark') }
+    </script>
+    <style>
+        .bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-100 font-sans pb-20 md:pb-0 transition-colors duration-300">
+
+    <!-- Desktop Header -->
+    <header class="hidden md:flex bg-white dark:bg-gray-800 shadow-sm sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto w-full px-4 py-3 flex justify-between items-center">
+            <a href="/" class="text-2xl font-extrabold text-primary dark:text-green-400">{{ t('app_name') }}</a>
+            <div class="flex items-center gap-4">
+                <a href="/" class="hover:text-primary">{{ t('home') }}</a>
+                <a href="/search" class="hover:text-primary">{{ t('search') }}</a>
+                {% if current_user.is_authenticated %}
+                    <a href="/post" class="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primaryDark transition">{{ t('add_ad') }}</a>
+                    <a href="/my_ads">{{ t('my_ads') }}</a>
+                    <a href="/logout">{{ t('logout') }}</a>
+                {% else %}
+                    <a href="/login">{{ t('login') }}</a>
+                {% endif %}
+                <button onclick="toggleTheme()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700">🌓</button>
+                <a href="/lang/{{ 'en' if session.get('lang') == 'ar' else 'ar' }}" class="font-bold text-primary">
+                    {{ 'English' if session.get('lang') == 'ar' else 'العربية' }}
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl mx-auto p-4 min-h-screen">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">{{ messages[0] }}</div>
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t dark:border-gray-700 bottom-nav z-50 shadow-lg">
+        <div class="flex justify-around items-center h-16">
+            <a href="/" class="flex flex-col items-center text-xs text-gray-600 dark:text-gray-300 hover:text-primary">
+                <span class="text-xl">🏠</span><span>{{ t('home') }}</span>
+            </a>
+            <a href="/search" class="flex flex-col items-center text-xs text-gray-600 dark:text-gray-300 hover:text-primary">
+                <span class="text-xl">🔍</span><span>{{ t('search') }}</span>
+            </a>
+            <a href="/post" class="flex flex-col items-center justify-center -mt-6">
+                <div class="bg-primary text-white w-14 h-14 rounded-full flex items-center justify-center text-2xl shadow-lg border-4 border-gray-50 dark:border-gray-900">+</div>
+            </a>
+            <a href="/favorites" class="flex flex-col items-center text-xs text-gray-600 dark:text-gray-300 hover:text-primary">
+                <span class="text-xl">❤️</span><span>{{ t('favorites') }}</span>
+            </a>
+            <a href="{{ '/my_ads' if current_user.is_authenticated else '/login' }}" class="flex flex-col items-center text-xs text-gray-600 dark:text-gray-300 hover:text-primary">
+                <span class="text-xl">👤</span><span>{{ t('profile') }}</span>
+            </a>
+        </div>
+    </nav>
+
+    <script>
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">{{ t('my_ads') }}</h1>
+<div class="space-y-4">
+    {% for ad in ads %}
+    <div class="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 flex gap-4 relative">
+        <img src="/static/uploads/{{ ad.image1 }}" class="w-24 h-24 object-cover rounded-lg bg-gray-200">
+        <div class="flex-1">
+            <h3 class="font-bold">{{ ad.title }}</h3>
+            <p class="text-primary font-bold">{{ ad.price }} {{ t('sar') }}</p>
+            <p class="text-xs text-gray-500 mt-1">{{ time_ago(ad.created_at) }}</p>
+            
+            {% if ad.is_sold %}
+                <div class="mt-2 text-sm bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 p-2 rounded">
+                    ✅ {{ t('mark_sold') }} | {{ t('commission_due') }}: {{ ad.commission_amount }} {{ t('sar') }}
+                    <span class="mx-2">|</span>
+                    <span class="font-bold">{{ t('paid') if ad.commission_status == 'paid' else t('pending') }}</span>
+                    {% if ad.commission_status == 'pending' %}
+                    <button onclick="updateStatus({{ ad.id }}, 'paid')" class="text-xs bg-green-600 text-white px-2 py-1 rounded mr-2">تأكيد التحويل</button>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="flex gap-2 mt-3">
+                    <button onclick="openSellModal({{ ad.id }}, {{ ad.price }})" class="text-xs bg-primary text-white px-3 py-1.5 rounded-lg">{{ t('mark_sold') }}</button>
+                    <button onclick="deleteAd({{ ad.id }})" class="text-xs bg-red-100 text-red-600 px-3 py-1.5 rounded-lg">{{ t('delete') }}</button>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Modal بيع -->
+<div id="sellModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 w-full max-w-md">
+        <h3 class="text-xl font-bold mb-4">{{ t('mark_sold') }}</h3>
+        <p class="text-sm text-gray-500 mb-4">{{ t('sale_price_prompt') }}</p>
+        <input type="number" id="salePriceInput" class="w-full p-3 border rounded-lg mb-4 dark:bg-gray-700 dark:border-gray-600" placeholder="0.00">
+        <div id="commissionPreview" class="bg-gray-100 dark:bg-gray-700 p-3 rounded-lg mb-4 text-sm hidden">
+            <div class="flex justify-between"><span>قيمة البيع:</span> <span id="previewPrice">0</span></div>
+            <div class="flex justify-between font-bold text-primary mt-1"><span>{{ t('commission_due') }}:</span> <span id="previewComm">0</span></div>
+            <div class="mt-3 pt-2 border-t dark:border-gray-600 text-xs text-gray-500">
+                يرجى تحويل المبلغ إلى:<br>
+                <strong>{{ bank }}</strong> - {{ beneficiary }}<br>
+                <span class="font-mono select-all bg-white dark:bg-gray-800 p-1 rounded mt-1 block text-center cursor-pointer" onclick="navigator.clipboard.writeText('{{ iban }}')">{{ iban }} 📋</span>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="document.getElementById('sellModal').classList.add('hidden')" class="flex-1 py-3 rounded-lg border dark:border-gray-600">إلغاء</button>
+            <button onclick="confirmSale()" class="flex-1 py-3 rounded-lg bg-primary text-white font-bold">تأكيد</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentAdId = null;
+    function openSellModal(adId, defaultPrice) {
+        currentAdId = adId;
+        document.getElementById('salePriceInput').value = defaultPrice;
+        document.getElementById('sellModal').classList.remove('hidden');
+        updatePreview();
+    }
+    document.getElementById('salePriceInput').addEventListener('input', updatePreview);
+    function updatePreview() {
+        const price = parseFloat(document.getElementById('salePriceInput').value) || 0;
+        const comm = (price * {{ rate }}).toFixed(2);
+        document.getElementById('previewPrice').innerText = price + ' {{ t("sar") }}';
+        document.getElementById('previewComm').innerText = comm + ' {{ t("sar") }}';
+        document.getElementById('commissionPreview').classList.remove('hidden');
+    }
+    function confirmSale() {
+        const price = document.getElementById('salePriceInput').value;
+        fetch('/api/mark_sold', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ad_id: currentAdId, sale_price: price})
+        }).then(res => res.json()).then(data => {
+            if(data.success) location.reload();
+        });
+    }
+    function deleteAd(adId) {
+        if(confirm('هل أنت متأكد من الحذف؟')) {
+            fetch(`/api/delete_ad/${adId}`, {method: 'POST'}).then(res => res.json()).then(data => {
+                if(data.success) location.reload();
+            });
+        }
+    }
+    function updateStatus(adId, status) {
+        fetch('/api/update_commission_status', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ad_id: adId, status: status})
+        }).then(res => res.json()).then(data => {
+            if(data.success) location.reload();
+        });
+    }
+</script>
+{% endblock %}
