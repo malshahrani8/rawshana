@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-md mx-auto mt-10">
+  <div class="text-center mb-6">
+    <h1 class="text-3xl font-extrabold text-primary">{{ t('app_name') }}</h1>
+    <p class="text-gray-500 mt-2">{{ t('login') }}</p>
+  </div>
+  <form method="POST" class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm space-y-4">
+    <input type="tel" name="phone" placeholder="{{ t('phone') }}" required
+           class="w-full p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-primary outline-none">
+    <input type="password" name="password" placeholder="كلمة المرور" required
+           class="w-full p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-primary outline-none">
+    <button type="submit" class="w-full bg-primary text-white font-bold py-3 rounded-lg hover:bg-primaryDark transition">{{ t('login') }}</button>
+  </form>
+  <p class="text-center mt-4 text-sm text-gray-500">
+    ليس لديك حساب؟ <a href="/register" class="text-primary font-bold">{{ t('register') }}</a>
+  </p>
+</div>
+{% endblock %}

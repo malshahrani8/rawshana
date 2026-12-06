@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">{{ t('add_ad') }}</h1>
+<form method="POST" enctype="multipart/form-data" class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm space-y-4">
+  <input type="text" name="title" placeholder="{{ t('title') }}" required class="w-full p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600">
+  
+  <div class="grid grid-cols-2 gap-4">
+    <select name="category_id" id="catSelect" required onchange="loadSubs()" class="p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600">
+      <option value="">{{ t('category') }}</option>
+      {% for c in categories %}<option value="{{ c.id }}">{{ c.name_ar if lang=='ar' else c.name_en }}</option>{% endfor %}
+    </select>
+    <select name="subcategory_id" id="subSelect" class="p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600">
+      <option value="">{{ t('subcategory') }}</option>
+    </select>
+  </div>
+
+  <div class="grid grid-cols-2 gap-4">
+    <select name="condition" required class="p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600">
+      <option value="جديد">{{ t('new') }}</option>
+      <option value="مستعمل - ممتاز">{{ t('used_exc') }}</option>
+      <option value="مستعمل">{{ t('used') }}</option>
+    </select>
+    <input type="number" name="price" placeholder="{{ t('price') }}" required class="p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600">
+  </div>
+
+  <label class="flex items-center gap-2"><input type="checkbox" name="is_negotiable" checked class="w-5 h-5 text-primary rounded"> {{ t('negotiable') }}</label>
+
+  <div class="grid grid-cols-2 gap-4">
+    <select name="city" class="p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600">
+      {% for c in cities %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+    </select>
+    <select name="neighborhood" required class="p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600">
+      {% for h in neighborhoods %}<option value="{{ h }}">{{ h }}</option>{% endfor %}
+    </select>
+  </div>
+
+  <textarea name="description" placeholder="{{ t('description') }}" rows="4" required class="w-full p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600"></textarea>
+  <input type="tel" name="phone" value="{{ current_user.phone }}" required class="w-full p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600">
+  
+  <label class="flex items-start gap-3 bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg cursor-pointer">
+    <input type="checkbox" name="phone_hidden" checked class="mt-1 w-5 h-5 text-primary rounded">
+    <span class="text-sm">🔒 {{ t('hide_phone') }}</span>
+  </label>
+
+  <input type="file" name="images" multiple accept="image/*" class="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-primary file:text-white">
+
+  <button type="submit" class="w-full bg-primary text-white font-bold py-4 rounded-xl">{{ t('submit') }}</button>
+</form>
+
+<script>
+function loadSubs() {
+  const cat = document.getElementById('catSelect').value;
+  const sub = document.getElementById('subSelect');
+  sub.innerHTML = '<option value="">{{ t("subcategory") }}</option>';
+  if (cat) fetch(`/api/subs/${cat}`).then(r=>r.json()).then(arr => {
+    arr.forEach(s => { const o=document.createElement('option'); o.value=s.id; o.textContent=s.name; sub.appendChild(o); });
+  });
+}
+</script>
+{% endblock %}

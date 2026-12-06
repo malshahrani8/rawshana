@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+  <h1 class="text-2xl font-bold text-red-600">🛡️ {{ t('admin') }}</h1>
+  <a href="/" class="text-sm text-gray-500">&larr; {{ t('home') }}</a>
+</div>
+
+<!-- Tabs -->
+<div class="flex overflow-x-auto gap-2 mb-6 pb-2 border-b dark:border-gray-700">
+  {% for k, label, icon in [('overview',t('overview'),'📊'), ('users',t('users'),'👥'), ('ads',t('ads'),'📦'),
+      ('commissions',t('commissions'),'💰'), ('categories',t('categories'),'🏷️'), ('settings',t('settings'),'⚙️')] %}
+  <a href="/admin?tab={{ k }}" class="px-4 py-2 rounded-lg whitespace-nowrap {{ 'bg-primary text-white' if tab==k else 'bg-white dark:bg-gray-800' }}">{{ icon }} {{ label }}</a>
+  {% endfor %}
+</div>
+
+{% if tab == 'overview' %}
+<div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+  <div class="bg-white dark:bg-gray-800 p-4 rounded-xl text-center"><div class="text-2xl font-bold text-primary">{{ stats.total_users }}</div><div class="text-sm text-gray-500">{{ t('total_users') }}</div></div>
+  <div class="bg-white dark:bg-gray-800 p-4 rounded-xl text-center"><div class="text-2xl font-bold text-blue-600">{{ stats.active_ads }}</div><div class="text-sm text-gray-500">{{ t('active_ads') }}</div></div>
+  <div class="bg-white dark:bg-gray-800 p-4 rounded-xl text-center"><div class="text-2xl font-bold text-green-600">{{ stats.sold_ads }}</div><div class="text-sm text-gray-500">{{ t('sold_ads') }}</div></div>
+  <div class="bg-white dark:bg-gray-800 p-4 rounded-xl text-center"><div class="text-2xl font-bold">{{ stats.total_sales }} {{ t('sar') }}</div><div class="text-sm text-gray-500">{{ t('total_sales') }}</div></div>
+  <div class="bg-white dark:bg-gray-800 p-4 rounded-xl text-center"><div class="text-2xl font-bold text-orange-600">{{ stats.pending_comm }} {{ t('sar') }}</div><div class="text-sm text-gray-500">{{ t('pending_commissions') }}</div></div>
+  <div class="bg-white dark:bg-gray-800 p-4 rounded-xl text-center"><div class="text-2xl font-bold text-green-700">{{ stats.paid_comm }} {{ t('sar') }}</div><div class="text-sm text-gray-500">{{ t('paid_commissions') }}</div></div>
+</div>
+
+<h2 class="font-bold mb-3">📋 {{ t('activity_log') }}</h2>
+<div class="bg-white dark:bg-gray-800 rounded-xl p-4 max-h-96 overflow-y-auto">
+  {% for l in logs %}
+  <div class="text-sm border-b dark:border-gray-700 py-2 flex justify-between">
+    <span><strong>{{ l.user.name if l.user else 'System' }}</strong> - {{ l.action }}</span>
+    <span class="text-gray-500 text-xs">{{ time_ago(l.created_at) }}</span>
+  </div>
+  {% endfor %}
+</div>
+
+{% elif tab == 'users' %}
+<div class="bg-white dark:bg-gray-800 rounded-xl overflow-hidden">
+  <table class="w-full text-sm"><thead class="bg-gray-50 dark:bg-gray-700"><tr>
+    <th class="p-3 text-left">الاسم</th><th class="p-3">الجوال</th><th class="p-3">الحالة</th><th class="p-3">إجراء</th>
+  </tr></thead><tbody>
+  {% for u in users %}<tr class="border-t dark:border-gray-700">
+    <td class="p-3">{{ u.name }} {{ '👑' if u.is_admin }}</td><td class="p-3 text-center">{{ u.phone }}</td>
+    <td class="p-3 text-center">{{ '🚫 محظور' if u.is_banned else '✅ نشط' }}</td>
+    <td class="p-3 text-center">
+      {% if not u.is_admin %}
+      <form method="POST" action="/admin/action" class="inline"><input type="hidden" name="action" value="{{ 'unban_user' if u.is_banned else 'ban_user' }}"><input type="hidden" name="user_id" value="{{ u.id }}"><input type="hidden" name="tab" value="users"><button class="text-xs bg-yellow-500 text-white px-2 py-1 rounded">{{ 'إلغاء حظر' if u.is_banned else 'حظر' }}</button></form>
+      {% endif %}
+    </td>
+  </tr>{% endfor %}
+  </tbody></table>
+</div>
+
+{% elif tab == 'ads' %}
+<div class="space-y-2">
+  {% for a in ads %}<div class="bg-white dark:bg-gray-800 p-3 rounded-lg flex justify-between items-center">
+    <div><div class="font-bold">{{ a.title }}</div><div class="text-xs text-gray-500">{{ a.owner.name }} • {{ time_ago(a.created_at) }}</div></div>
+    <form method="POST" action="/admin/action"><input type="hidden" name="action" value="delete_ad"><input type="hidden" name="ad_id" value="{{ a.id }}"><input type="hidden" name="tab" value="ads"><button class="text-red-600 text-sm">🗑️</button></form>
+  </div>{% endfor %}
+</div>
+
+{% elif tab == 'commissions' %}
+<div class="space-y-2">
+  {% for a in sold_ads %}<div class="bg-white dark:bg-gray-800 p-4 rounded-lg">
+    <div class="flex justify-between mb-2"><strong>{{ a.title }}</strong><span class="text-primary font-bold">{{ a.commission_amount }} {{ t('sar') }}</span></div>
+    <div class="text-xs text-gray-500 mb-2">{{ a.owner.name }} • بيع بـ {{ a.sale_price }} {{ t('sar') }} • الحالة: {{ a.commission_status }}</div>
+    {% if a.receipt_image %}<img src="/static/uploads/{{ a.receipt_image }}" class="h-24 rounded mb-2">{% endif %}
+    {% if a.commission_status != 'paid' %}
+    <form method="POST" action="/admin/action" class="inline"><input type="hidden" name="action" value="confirm_payment"><input type="hidden" name="ad_id" value="{{ a.id }}"><input type="hidden" name="tab" value="commissions"><button class="bg-green-600 text-white text-xs px-3 py-1 rounded">{{ t('admin_confirm_pay') }}</button></form>
+    {% endif %}
+  </div>{% endfor %}
+</div>
+
+{% elif tab == 'categories' %}
+<div class="mb-4 bg-white dark:bg-gray-800 p-4 rounded-xl">
+  <h3 class="font-bold mb-2">{{ t('add_category') }}</h3>
+  <form method="POST" action="/admin/action" class="grid grid-cols-2 md:grid-cols-5 gap-2">
+    <input name="key" placeholder="key" required class="p-2 border rounded dark:bg-gray-700">
+    <input name="name_ar" placeholder="عربي" required class="p-2 border rounded dark:bg-gray-700">
+    <input name="name_en" placeholder="English" required class="p-2 border rounded dark:bg-gray-700">
+    <input name="order" type="number" placeholder="ترتيب" class="p-2 border rounded dark:bg-gray-700">
+    <input type="hidden" name="action" value="add_category"><input type="hidden" name="tab" value="categories">
+    <button class="bg-primary text-white rounded col-span-2 md:col-span-1">{{ t('save') }}</button>
+  </form>
+</div>
+<div class="space-y-2">
+  {% for c in categories %}<div class="bg-white dark:bg-gray-800 p-3 rounded-lg flex justify-between">
+    <div><strong>{{ c.name_ar }}</strong> / {{ c.name_en }} <span class="text-xs text-gray-500">({{ c.subs|length }} تخصص)</span></div>
+    <form method="POST" action="/admin/action"><input type="hidden" name="action" value="delete_category"><input type="hidden" name="category_id" value="{{ c.id }}"><input type="hidden" name="tab" value="categories"><button class="text-red-600">🗑️</button></form>
+  </div>{% endfor %}
+</div>
+
+{% elif tab == 'settings' %}
+<form method="POST" action="/admin/action" class="bg-white dark:bg-gray-800 p-6 rounded-xl space-y-4">
+  <input type="hidden" name="action" value="save_settings"><input type="hidden" name="tab" value="settings">
+  <div><label class="block text-sm mb-1">{{ t('iban') }}</label><input name="iban" value="{{ settings.get('iban','') }}" class="w-full p-3 border rounded dark:bg-gray-700"></div>
+  <div class="grid grid-cols-2 gap-4">
+    <div><label class="block text-sm mb-1">{{ t('bank_name') }}</label><input name="bank_name" value="{{ settings.get('bank_name','') }}" class="w-full p-3 border rounded dark:bg-gray-700"></div>
+    <div><label class="block text-sm mb-1">{{ t('beneficiary') }}</label><input name="beneficiary" value="{{ settings.get('beneficiary','') }}" class="w-full p-3 border rounded dark:bg-gray-700"></div>
+  </div>
+  <div><label class="block text-sm mb-1">{{ t('commission_rate') }}</label><input name="commission_rate" value="{{ settings.get('commission_rate','1') }}" class="w-full p-3 border rounded dark:bg-gray-700"></div>
+  <div><label class="block text-sm mb-1">{{ t('terms_text') }} (عربي)</label><textarea name="terms_ar" rows="6" class="w-full p-3 border rounded dark:bg-gray-700">{{ settings.get('terms_ar','') }}</textarea></div>
+  <div><label class="block text-sm mb-1">{{ t('terms_text') }} (English)</label><textarea name="terms_en" rows="6" class="w-full p-3 border rounded dark:bg-gray-700">{{ settings.get('terms_en','') }}</textarea></div>
+  <button class="bg-primary text-white font-bold py-3 px-6 rounded-lg">{{ t('save') }}</button>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-md mx-auto mt-6">
+  <div class="text-center mb-6">
+    <h1 class="text-3xl font-extrabold text-primary">🌿 {{ t('app_name') }}</h1>
+    <p class="text-gray-500 mt-2">{{ t('register') }}</p>
+  </div>
+  <form method="POST" class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm space-y-4">
+    <input type="text" name="name" placeholder="{{ t('full_name') }}" required class="w-full p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600">
+    <input type="tel" name="phone" placeholder="{{ t('phone') }}" required class="w-full p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600">
+    <input type="password" name="password" placeholder="{{ t('password') }}" required class="w-full p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600">
+    
+    <div class="space-y-3 pt-3 border-t dark:border-gray-700">
+      <label class="flex items-start gap-3 cursor-pointer bg-yellow-50 dark:bg-yellow-900/20 p-3 rounded-lg">
+        <input type="checkbox" name="agree_commission" required class="mt-1 w-5 h-5 text-primary rounded">
+        <span class="text-sm">💰 {{ t('agree_commission') }}</span>
+      </label>
+      <label class="flex items-start gap-3 cursor-pointer bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
+        <input type="checkbox" name="agree_terms" required class="mt-1 w-5 h-5 text-primary rounded">
+        <span class="text-sm">📜 {{ t('agree_terms') }} - 
+          <a href="/terms" target="_blank" class="text-primary underline">{{ t('read_terms') }}</a>
+        </span>
+      </label>
+    </div>
+    
+    <button type="submit" class="w-full bg-primary text-white font-bold py-3 rounded-lg">{{ t('register') }}</button>
+  </form>
+  <p class="text-center mt-4 text-sm text-gray-500">
+    {{ t('login') }}؟ <a href="/login" class="text-primary font-bold">{{ t('login') }}</a>
+  </p>
+</div>
+{% endblock %}

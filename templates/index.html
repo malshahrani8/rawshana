@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex justify-between items-center mb-4"><h1 class="text-2xl font-bold">{{ t('home') }}</h1>
+<a href="/search" class="text-primary text-sm">{{ t('search') }} →</a></div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  {% for ad in ads %}
+  <a href="/ad/{{ ad.id }}" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden border border-gray-100 dark:border-gray-700">
+    <div class="h-44 bg-gray-200 dark:bg-gray-700">{% if ad.image1 %}<img src="/static/uploads/{{ ad.image1 }}" class="w-full h-full object-cover">{% else %}<div class="flex items-center justify-center h-full text-4xl">📷</div>{% endif %}</div>
+    <div class="p-4"><div class="flex justify-between mb-1"><h3 class="font-bold line-clamp-1 flex-1">{{ ad.title }}</h3><span class="text-primary font-extrabold whitespace-nowrap ms-2">{{ ad.price }} {{ t('sar') }}</span></div>
+    <p class="text-sm text-gray-500">📍 {{ ad.neighborhood }} • {{ time_ago(ad.created_at) }}</p></div>
+  </a>{% else %}<div class="col-span-full text-center py-10 text-gray-500">{{ t('no_ads') }}</div>{% endfor %}
+</div>
+{% endblock %}

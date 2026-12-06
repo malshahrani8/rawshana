@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">💬 {{ t('inbox') }}</h1>
+<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm divide-y dark:divide-gray-700">
+  {% for c in convos %}
+  <a href="/messages/{{ c.user.id }}" class="flex items-center gap-3 p-4 hover:bg-gray-50 dark:hover:bg-gray-700">
+    <div class="w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center font-bold text-lg">{{ c.user.name[0] }}</div>
+    <div class="flex-1 min-w-0">
+      <div class="font-bold">{{ c.user.name }}</div>
+      <div class="text-sm text-gray-500 truncate">{{ c.last.content if c.last else '' }}</div>
+    </div>
+    <div class="text-left">
+      <div class="text-xs text-gray-400">{{ time_ago(c.last.created_at) if c.last else '' }}</div>
+      {% if c.unread > 0 %}<span class="bg-red-500 text-white text-xs rounded-full px-2 py-0.5">{{ c.unread }}</span>{% endif %}
+    </div>
+  </a>
+  {% else %}<div class="p-10 text-center text-gray-500">{{ t('no_messages') }}</div>{% endfor %}
+</div>
+{% endblock %}

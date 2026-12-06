@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">{{ t('my_ads') }}</h1>
+<div class="space-y-3">
+  {% for ad in ads %}
+  <div class="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm flex gap-4">
+    <img src="/static/uploads/{{ ad.image1 }}" class="w-20 h-20 object-cover rounded-lg bg-gray-200">
+    <div class="flex-1 min-w-0">
+      <h3 class="font-bold truncate">{{ ad.title }}</h3>
+      <p class="text-primary font-bold">{{ ad.price }} {{ t('sar') }}</p>
+      {% if ad.is_sold %}
+        <div class="mt-1 text-xs bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 p-2 rounded">
+          ✅ {{ t('mark_sold') }} | {{ t('commission_due') }}: {{ ad.commission_amount }} {{ t('sar') }}
+          <span class="font-bold">({{ 'مدفوع' if ad.commission_status=='paid' else 'قيد المراجعة' if ad.commission_status=='reviewed' else 'بانتظار' }})</span>
+          {% if ad.commission_status == 'pending' %}
+          <button onclick="openSellModal({{ ad.id }})" class="bg-blue-600 text-white px-2 py-1 rounded text-xs mt-1">{{ t('upload_receipt') }}</button>
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="flex gap-2 mt-2">
+          <button onclick="openSellModal({{ ad.id }})" class="text-xs bg-primary text-white px-3 py-1.5 rounded-lg">{{ t('mark_sold') }}</button>
+          <button onclick="delAd({{ ad.id }})" class="text-xs bg-red-100 text-red-600 px-3 py-1.5 rounded-lg">{{ t('delete') }}</button>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div id="sellModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 w-full max-w-md">
+    <h3 class="text-xl font-bold mb-4">{{ t('enter_sale_value') }}</h3>
+    <input type="number" id="salePrice" class="w-full p-3 border rounded-lg mb-3 dark:bg-gray-700 dark:border-gray-600" placeholder="0">
+    <div id="commPreview" class="bg-gray-100 dark:bg-gray-700 p-3 rounded-lg mb-3 text-sm hidden">
+      <div class="flex justify-between"><span>{{ t('sale_value') }}:</span><span id="pPrice">0</span></div>
+      <div class="flex justify-between font-bold text-primary mt-1"><span>{{ t('commission_due') }}:</span><span id="pComm">0</span></div>
+      <div class="mt-3 pt-2 border-t dark:border-gray-600 text-xs">
+        <strong>{{ bank_name }}</strong> - {{ beneficiary }}<br>
+        <span class="font-mono bg-white dark:bg-gray-800 p-1 rounded mt-1 block text-center cursor-pointer" onclick="navigator.clipboard.writeText('{{ iban }}')">{{ iban }} 📋</span>
+      </div>
+    </div>
+    <input type="file" id="receiptFile" accept="image/*" class="w-full text-sm mb-3">
+    <div class="flex gap-2">
+      <button onclick="document.getElementById('sellModal').classList.add('hidden')" class="flex-1 py-3 rounded-lg border dark:border-gray-600">{{ t('cancel') }}</button>
+      <button onclick="confirmSale()" class="flex-1 py-3 rounded-lg bg-primary text-white font-bold">{{ t('confirm') }}</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let curAd = null;
+function openSellModal(id) {
+  curAd = id; document.getElementById('sellModal').classList.remove('hidden');
+  document.getElementById('salePrice').addEventListener('input', updPreview);
+}
+function updPreview() {
+  const p = parseFloat(document.getElementById('salePrice').value)||0;
+  const c = (p * {{ commission_rate }}).toFixed(2);
+  document.getElementById('pPrice').innerText = p + ' {{ t("sar") }}';
+  document.getElementById('pComm').innerText = c + ' {{ t("sar") }}';
+  document.getElementById('commPreview').classList.remove('hidden');
+}
+function confirmSale() {
+  const p = document.getElementById('salePrice').value;
+  const f = document.getElementById('receiptFile').files[0];
+  fetch('/api/mark_sold', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ad_id: curAd, sale_price: p})})
+  .then(r=>r.json()).then(d => {
+    if (d.success && f) {
+      const fd = new FormData(); fd.append('receipt', f); fd.append('ad_id', curAd);
+      fetch('/api/upload_receipt', {method:'POST', body: fd}).then(()=>location.reload());
+    } else if (d.success) location.reload();
+  });
+}
+function delAd(id) { if (confirm('؟')) fetch(`/api/delete_ad/${id}`,{method:'POST'}).then(()=>location.reload()); }
+</script>
+{% endblock %}

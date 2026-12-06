@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-2xl mx-auto bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden" style="height: calc(100vh - 140px); display: flex; flex-direction: column;">
+  <div class="p-4 border-b dark:border-gray-700 flex items-center gap-3">
+    <a href="/messages" class="text-gray-500">&larr;</a>
+    <div class="w-10 h-10 bg-primary text-white rounded-full flex items-center justify-center font-bold">{{ other.name[0] }}</div>
+    <div><div class="font-bold">{{ other.name }}</div><div class="text-xs text-gray-500">{{ other.phone }}</div></div>
+  </div>
+  <div id="msgList" class="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50 dark:bg-gray-900">
+    {% for m in msgs %}
+    <div class="flex {{ 'justify-end' if m.sender_id==current_user.id else 'justify-start' }}">
+      <div class="{{ 'bg-primary text-white' if m.sender_id==current_user.id else 'bg-white dark:bg-gray-700' }} rounded-2xl px-4 py-2 max-w-[75%] shadow-sm">
+        <div>{{ m.content }}</div>
+        <div class="text-xs opacity-70 mt-1 {{ 'text-left' if m.sender_id==current_user.id else 'text-right' }}">{{ time_ago(m.created_at) }}</div>
+      </div>
+    </div>
+    {% else %}<div class="text-center text-gray-500 py-10">{{ t('no_messages') }}</div>{% endfor %}
+  </div>
+  <div class="p-3 border-t dark:border-gray-700 flex gap-2 bg-white dark:bg-gray-800">
+    <input type="text" id="msgInput" placeholder="{{ t('type_msg') }}" class="flex-1 p-3 rounded-full border dark:bg-gray-700 dark:border-gray-600 outline-none">
+    <button onclick="sendMsg({{ other.id }})" class="bg-primary text-white px-6 rounded-full font-bold">{{ t('send') }}</button>
+  </div>
+</div>
+<script>
+const otherId = {{ other.id }};
+function sendMsg(rid) {
+  const inp = document.getElementById('msgInput');
+  if (!inp.value.trim()) return;
+  fetch('/api/send_message', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({receiver_id: rid, content: inp.value})})
+  .then(r=>r.json()).then(d => {
+    if (d.success) { appendMsg(inp.value, true); inp.value=''; playSendSound(); }
+  });
+}
+function appendMsg(txt, mine) {
+  const list = document.getElementById('msgList');
+  const div = document.createElement('div');
+  div.className = 'flex ' + (mine ? 'justify-end' : 'justify-start');
+  div.innerHTML = `<div class="${mine?'bg-primary text-white':'bg-white dark:bg-gray-700'} rounded-2xl px-4 py-2 max-w-[75%] shadow-sm"><div>${txt}</div><div class="text-xs opacity-70 mt-1">${t('just_now')}</div></div>`;
+  list.appendChild(div); list.scrollTop = list.scrollHeight;
+}
+document.getElementById('msgInput').addEventListener('keypress', e => { if (e.key==='Enter') sendMsg(otherId); });
+// Polling للرسائل الجديدة
+setInterval(() => {
+  fetch(`/api/check_new/${otherId}`).then(r=>r.json()).then(arr => {
+    arr.forEach(m => { appendMsg(m.content, false); playReceiveSound(); });
+  });
+}, 4000);
+</script>
+{% endblock %}
